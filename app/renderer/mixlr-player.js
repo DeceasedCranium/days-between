@@ -37,6 +37,8 @@ let _muted       = false;
 
 /* ── Injection script — runs INSIDE the webview context ──────────── */
 // Written as a string so it evaluates cleanly via executeJavaScript.
+const MIXLR_URL = 'https://mixlr.com/';
+
 const INJECT_SRC = `
 (function () {
   if (window.__mixlrInjected) return;
@@ -90,8 +92,8 @@ export function initMixlr() {
   _webview.addEventListener('did-navigate-in-page', _onNavigate);
 
   // If the webview crashes or is reloaded, re-inject
-  _webview.addEventListener('crashed', () => {
-    console.warn('[mixlr] webview crashed — reloading');
+  _webview.addEventListener('render-process-gone', () => {
+    console.warn('[mixlr] webview render process gone — reloading');
     _webview.reload();
   });
 }
@@ -99,6 +101,9 @@ export function initMixlr() {
 export function showMixlr() {
   const pane = $('mixlrPane');
   if (pane) pane.style.display = 'flex';
+  // Load Mixlr lazily — only when the user first opens the pane — so the
+  // app doesn't hit mixlr.com (and run its scripts) on every launch.
+  if (_webview && !_webview.getAttribute('src')) _webview.setAttribute('src', MIXLR_URL);
   _muteWebview();
   _startPoll();
 }

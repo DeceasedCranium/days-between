@@ -78,7 +78,7 @@ function friendlyErrorMessage(raw) {
       sub: 'Open Settings → Nugs.net to connect your account.',
     };
   }
-  if (s.includes('nugs:bad-response')) {
+  if (s.includes('nugs:bad_response') || s.includes('nugs:bad-response')) {
     return {
       title: 'Nugs returned an unexpected response.',
       sub: 'This usually clears up on its own — try again in a moment.',

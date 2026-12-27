@@ -292,7 +292,7 @@ export async function getArtistSetlists(artist, opts = {}) {
 
   if (!forceRefresh) {
     const cached = await readCache(cacheKey, SETLIST_TTL_MS);
-    if (Array.isArray(cached?.setlists)) return cached.setlists;
+    if (Array.isArray(cached?.setlists) && cached.setlists.length > 0) return cached.setlists;
     // Cache exists but pre-dates v2.2 (only counts, no raw setlists) —
     // fall through so the caller can trigger getArtistSongCounts to
     // refresh the cache and get the full structure.

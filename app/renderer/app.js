@@ -213,8 +213,7 @@ async function init() {
       $('btnPlay').innerHTML = '&#9646;&#9646;';
       syncEq();
     }, { once: true });
-    const resumeArtist = state.artists.find(a => a.slug === resume.artistSlug);
-    if (resumeArtist) setPlayerArt(resumeArtist);
+    // Artwork lookup happens after state.artists loads (see below).
   }
 
   // Sidebar source tabs
@@ -278,6 +277,10 @@ async function init() {
   try {
     state.artists         = await api.artists();
     state.filteredArtists = state.artists;
+    if (resume?.artistSlug) {
+      const resumeArtist = state.artists.find(a => a.slug === resume.artistSlug);
+      if (resumeArtist) setPlayerArt(resumeArtist);
+    }
     if (sidebarSource === 'relisten') {
       renderArtists(state.artists);
       if (resume?.artistSlug) {

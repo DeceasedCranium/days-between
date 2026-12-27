@@ -102,7 +102,7 @@ function ensureGhost() {
       contextIsolation: true,
       userAgent:
         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 ' +
-        '(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        `(KHTML, like Gecko) Chrome/${process.versions.chrome.split('.')[0]}.0.0.0 Safari/537.36`,
     },
   });
 
@@ -434,7 +434,7 @@ function registerScrapeHandler() {
                 var t = el.textContent.trim().toLowerCase();
                 return LABELS.some(function(l) { return t === l || t.startsWith(l); });
               });
-              if (btn) { btn.click(); dlog('[ghost] clicked:', btn.textContent.trim()); }
+              if (btn) { btn.click(); console.debug('[ghost] clicked:', btn.textContent.trim()); }
             })()
           `);
 
@@ -548,7 +548,7 @@ function registerScrapeHandler() {
                           if (cooldown) { setTimeout(tick, rnd(200, 500)); return; }
                           var btn = findLoadMore();
                           if (btn) {
-                            dlog('[ghost-stash] clicking Load More — harvested so far:', all.size);
+                            console.debug('[ghost-stash] clicking Load More — harvested so far:', all.size);
                             btn.click();
                             cooldown = true;
                             new Promise(function(res) {
@@ -566,7 +566,7 @@ function registerScrapeHandler() {
                             });
                           } else {
                             harvest();
-                            dlog('[ghost-stash] harvest complete:', all.size, 'items');
+                            console.debug('[ghost-stash] harvest complete:', all.size, 'items');
                             resolve(JSON.stringify(Array.from(all.values())));
                           }
                           return;
@@ -698,7 +698,7 @@ function registerExtractStreamHandler() {
             'button[class*="play"], .play-btn, .btn-play, [class*="playerPlay"]'
           );
           if (playBtn) {
-            dlog("[ghost-stream] clicking play:", playBtn.className || playBtn.getAttribute("aria-label"));
+            console.debug("[ghost-stream] clicking play:", playBtn.className || playBtn.getAttribute("aria-label"));
             playBtn.click();
             return "clicked:" + (playBtn.className || "play");
           }
