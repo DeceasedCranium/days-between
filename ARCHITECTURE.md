@@ -18,12 +18,15 @@ days-between/
 │   │   └── helpers.js     ← Tested in test/helpers.test.js
 │   └── renderer/          ← Browser context — index.html and ES modules
 │       ├── index.html
+│       ├── style.css
 │       ├── app.js         ← Boot + global event wiring
 │       ├── api.js         ← Relisten + Nugs HTTP clients
 │       ├── audio-engine.js← Dual-buffer gapless audio + EQ chain
 │       ├── eq-engine.js   ← 5-band BiquadFilter chain (singleton AudioContext)
 │       ├── archive.js     ← Local archival queue (sequential downloader)
+│       ├── hls.min.js     ← Vendored hls.js for HLS livestream playback
 │       ├── lastfm.js      ← Scrobbling + Wikipedia/Last.fm artist images
+│       ├── localforage-esm.js / localforage.min.js ← Vendored IndexedDB wrapper
 │       ├── nugs-scraper.js← Renderer-side parser of ghost-scraped HTML
 │       ├── personalization.js ← Affinity blend → "For You" SOTD picker
 │       ├── player.js      ← Now-playing state, queue, repeat, shuffle
@@ -31,12 +34,15 @@ days-between/
 │       ├── state.js       ← In-memory cache + localforage persistence
 │       ├── theme.js       ← Theme / accent / density / glass settings
 │       ├── update-check.js← In-app GitHub release notifier
+│       ├── utils.js       ← Shared DOM helpers, esc(), debug logging
 │       ├── views-core.js  ← Relisten browsing views (artists / shows / search)
 │       ├── views-nugs.js  ← Nugs browsing views (welcome / artist / release)
+│       ├── views-search.js← Advanced cross-source search view
 │       ├── views-user.js  ← Settings, stats, history, tapes, saved
-│       ├── video-player.js← Inline HLS video for nugs livestreams
+│       ├── video-player.js← Inline HLS/audio player for livestreams
 │       └── mixlr-player.js← Mixlr embed for live audio webcasts
 ├── assets/                ← icon.svg, icon.png, tray.png
+├── scripts/local/         ← Maintainer Arch packaging & sync scripts
 ├── test/
 │   └── helpers.test.js    ← node:test suite for app/shared/helpers.js
 └── .github/workflows/
@@ -58,7 +64,7 @@ Days Between is an Electron app with two trust boundaries:
 ### 2. Renderer process (`app/renderer/*`)
 - Sandboxed Chromium context. No `require`, no Node.
 - Talks to the main process exclusively via `window.ipc.*` (defined in
-  `preload.js`).
+  `preload.js`, with explicit channel allowlists).
 - All UI lives here. ES modules loaded directly — no bundler, no
   transpiler, no build step.
 
@@ -83,20 +89,25 @@ are synchronous and writes are fire-and-forget:
 ```
 state.js  →  in-memory cache (synchronous reads)
               ↓ async writes
-              localforage  →  IndexedDB  (per-key db-* entries)
+              localforage  →  IndexedDB  (per-key entries)
 ```
 
-Persisted keys (all prefixed `db-`):
+Persisted keys (loaded in `state.js` `loadAll()`):
 
 | Key | Type | Notes |
 |---|---|---|
-| `db-faves`, `db-fav-artists` | Array | Saved shows + favourite artists |
-| `db-history` | Array | Listening history (capped at 100 entries) |
+| `db-favorites`, `db-artist-favs` | Array | Saved shows + pinned/favourite artists |
+| `db-history` | Array | Listening history (capped at 1,000 entries) |
 | `db-ratings` | Object | Personal show ratings 1–5 |
+| `db-attended` | Array | "I Was There" attended show log |
+| `db-bookmarks` | Array | Timestamped show/track bookmarks |
 | `db-tapes` | Array | User-built playlists |
 | `db-settings` | Object | Theme, accent, EQ bands, density, etc. |
 | `db-nugs-auth` | Object | Nugs OAuth tokens (access, refresh, exp) |
-| `db-lfm-session` | String | Last.fm session key |
+| `db-nugs-artists` | Array | Cached Nugs artist list |
+| `db-sidebar-source` | String | Active sidebar source (`relisten` / `nugs`) |
+| `db-resume` | Object | Last-played track & position for resume |
+| `lfm_session` | Object | Last.fm session key + username |
 
 Plus localStorage (smaller, simpler, used for things that need synchronous
 top-level access on boot):
@@ -105,8 +116,11 @@ top-level access on boot):
 |---|---|
 | `nugs_pinned_artists` | Array of `{id, name}` |
 | `db-wiki-cache`, `db-lfm-img-cache` | Artist-image lookup caches (30-day TTL) |
+| `db-saved-queues` | Saved queue snapshots |
 | `dismissedUpdateVersion` | Last update-notifier dismissal |
-| `sotd` | Today's Show-of-the-Day pick |
+| `sotd-mode`, `sotd-*` | Today's Show-of-the-Day mode and daily pick cache |
+| `welcome-banner-dismissed` | One-time onboarding banner flag |
+| `daysBetweenDebug` | Set to `'1'` to enable verbose renderer debug logs |
 
 Migration from `localStorage` → IndexedDB happens once on `loadAll()`.
 
@@ -193,27 +207,28 @@ before any build job and gates publishing.
 
 | Trigger | Action |
 |---|---|
+| Pull request to `main` | Test → build matrix (artifacts only, no release) |
 | Push to `main` | Test → build matrix (artifacts only, no release) |
 | Push tag `v*` | Test → build matrix → publish GitHub Release |
 
-Local Linux Arch package:
+Local Linux Arch package (tooling lives in `scripts/local/`):
 
 ```bash
-makepkg -f
+makepkg -p scripts/local/PKGBUILD -f
 sudo pacman -U days-between-X.Y.Z-1-any.pkg.tar.zst
 ```
 
 For day-to-day source iteration without rebuilding the package:
 
 ```bash
-./days-update.sh    # rsyncs the working tree into /opt/days-between/
+./scripts/local/days-update.sh    # rsyncs the working tree into /opt/days-between/
 ```
 
 For a clean version-bumped install:
 
 ```bash
-makepkg -f            # build the .pkg.tar.zst
-./install-pkg.sh      # pacman -U with --overwrite, picks the newest pkg
+makepkg -p scripts/local/PKGBUILD -f   # build the .pkg.tar.zst
+./scripts/local/install-pkg.sh         # pacman -U with --overwrite, picks the newest pkg
 ```
 
 `install-pkg.sh` uses `--overwrite` because `days-update.sh` rsyncs introduce

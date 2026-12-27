@@ -1,14 +1,14 @@
 {
   "name": "days-between",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Days Between — Live music streaming desktop app, powered by Relisten",
   "author": "Days Between contributors",
   "license": "MIT",
   "main": "app/main.js",
   "scripts": {
     "start": "electron .",
-    "dist":  "electron-builder --publish never",
-    "test":  "node --test test/*.test.js"
+    "dist": "electron-builder --publish never",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "castv2-client": "^1.2.0",
@@ -19,8 +19,8 @@
     "mpris-service": "^2.1.2"
   },
   "devDependencies": {
-    "electron": "^41.2.0",
-    "electron-builder": "^26.8.1"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.daysbetween.desktop",

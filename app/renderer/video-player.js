@@ -86,7 +86,14 @@ async function _startStream(url) {
   // Destroy any previous HLS instance cleanly
   if (_hls) { _hls.destroy(); _hls = null; }
 
-  if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+  const isHls = /\.m3u8(\?|#|$)/i.test(url) || !/\.(mp3|aac|m4a|ogg|opus)(\?|#|$)/i.test(url);
+
+  if (!isHls) {
+    // Progressive audio (e.g. Mixlr .mp3/.aac) — hls.js can't parse these,
+    // so play them directly on the media element.
+    videoEl.src = url;
+    videoEl.play().catch(err => console.error('[video-player] play:', err));
+  } else if (typeof Hls !== 'undefined' && Hls.isSupported()) {
     _hls = new Hls({
       enableWorker:      true,
       lowLatencyMode:    true,

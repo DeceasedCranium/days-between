@@ -1,9 +1,15 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Only these channels may be used through the generic send/on/off bridge.
+// Anything else is dropped so a compromised renderer can't reach arbitrary
+// main-process handlers.
+const SEND_CHANNELS = new Set(['player-update', 'notify-track', 'wctl', 'mini-mode', 'full-mode']);
+const RECV_CHANNELS = new Set(['start-live-stream', 'cast-status', 'media', 'lfm:session-invalid', 'app:release-audio']);
+
 contextBridge.exposeInMainWorld('ipc', {
-  send:         (channel, data)           => ipcRenderer.send(channel, data),
-  on:           (channel, fn)             => ipcRenderer.on(channel, (_, ...args) => fn(...args)),
-  off:          (channel)                 => ipcRenderer.removeAllListeners(channel),
+  send:         (channel, data)           => { if (SEND_CHANNELS.has(channel)) ipcRenderer.send(channel, data); },
+  on:           (channel, fn)             => { if (RECV_CHANNELS.has(channel)) ipcRenderer.on(channel, (_, ...args) => fn(...args)); },
+  off:          (channel)                 => { if (RECV_CHANNELS.has(channel)) ipcRenderer.removeAllListeners(channel); },
   castDiscover: ()                        => ipcRenderer.invoke('cast:discover'),
   castConnect:  (host, port)              => ipcRenderer.invoke('cast:connect', { host, port }),
   castLoad:     (url, ct, title, artUrl)  => ipcRenderer.invoke('cast:load', { url, contentType: ct, title, artUrl }),

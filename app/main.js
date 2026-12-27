@@ -162,7 +162,6 @@ app.whenReady().then(() => {
   createTray();
 
   // Nugs.net CORS fix — inject required headers for nugs API/stream requests only
-  const { session } = require('electron');
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: [
         '*://streamapi.nugs.net/*',
@@ -185,8 +184,9 @@ app.whenReady().then(() => {
       } else if (url.includes('www.nugs.net')) {
         // Dashboard HTML page scraping — send a realistic Chrome browser UA so
         // nugs.net doesn't detect us as a bot and return HTTP 410.
+        // The Chrome major tracks the bundled Chromium so it never goes stale.
         details.requestHeaders['User-Agent'] =
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+          `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome.split('.')[0]}.0.0.0 Safari/537.36`;
         details.requestHeaders['Accept'] =
           'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8';
         details.requestHeaders['Accept-Language'] = 'en-US,en;q=0.9';
@@ -402,8 +402,8 @@ ipcMain.handle('app:reveal-download-dir', () => {
 
 // ── Shell ─────────────────────────────────────────────────────────────────
 ipcMain.on('open-url', (_, url) => {
-  if (url.startsWith('http://') || url.startsWith('https://')) {
-    require('electron').shell.openExternal(url);
+  if (typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'))) {
+    shell.openExternal(url);
   }
 });
 
@@ -558,7 +558,6 @@ ipcMain.handle('download-track', async (_, { url, filename, subdir, mode } = {})
 
     let res;
     if (mode === 'nugs') {
-      const { session } = require('electron');
       const nugsSes = session.fromPartition('persist:nugs');
       res = await nugsSes.fetch(url, {
         headers: {

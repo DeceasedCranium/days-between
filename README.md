@@ -80,7 +80,7 @@ cp config.example.js config.js
 npm start
 ```
 
-Requires Node 22+. The Electron binary that `npm install` pulls is bundled — no system Electron needed.
+Requires Node 24+. The Electron binary that `npm install` pulls is bundled — no system Electron needed.
 
 To build distributable installers for your platform:
 

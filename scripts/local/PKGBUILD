@@ -1,12 +1,12 @@
 # Maintainer: local
 pkgname=days-between
-pkgver=2.3.0
+pkgver=2.4.0
 pkgrel=1
 pkgdesc="Days Between — Live music streaming desktop app, powered by Relisten (70,000+ concerts)"
 arch=('any')
 url="https://relisten.net"
 license=('MIT')
-depends=('electron39')
+depends=('electron')
 source=()
 sha256sums=()
 
@@ -29,12 +29,12 @@ package() {
     # Launcher — finds whatever electron version is installed
     install -Dm755 /dev/stdin "${pkgdir}/usr/bin/${pkgname}" << 'SCRIPT'
 #!/bin/sh
-for e in electron electron39 electron34 electron33 electron32 electron31 electron30; do
+for e in electron electron45 electron44 electron43; do
     if command -v "$e" > /dev/null 2>&1; then
         exec "$e" /opt/days-between "$@"
     fi
 done
-echo "No electron binary found. Install electron or electron39 from the Arch repos." >&2
+echo "No electron binary found. Install electron from the Arch repos." >&2
 exit 1
 SCRIPT
 

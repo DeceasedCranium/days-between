@@ -187,7 +187,7 @@ export const nugsApi = {
     const text = await r.text();
     if (text.trimStart().startsWith('<')) throw new Error('nugs:unauthenticated');
     try { return JSON.parse(text); }
-    catch { throw new Error('nugs:bad-response'); }
+    catch { throw new Error('nugs:bad_response'); }
   },
 
   /** Probe: globally-recent containers across the entire Nugs catalog.
@@ -230,7 +230,7 @@ export const nugsApi = {
     const text = await r.text();
     if (text.trimStart().startsWith('<')) throw new Error('nugs:unauthenticated');
     try { return JSON.parse(text); }
-    catch { throw new Error('nugs:bad-response'); }
+    catch { throw new Error('nugs:bad_response'); }
   },
 
   async streamUrl(trackId) {
